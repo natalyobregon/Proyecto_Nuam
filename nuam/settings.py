@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -154,12 +155,15 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'  # destino de collectstatic para Nginx
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
+# El sistema no envia correos (no hay recuperacion de clave ni avisos). En desarrollo se imprimen en la
+# consola; en produccion se declara SMTP, que `check --deploy` exige (la consola y el backend nulo son solo
+# para desarrollo). Si algun dia se envian correos, bastara con agregar aqui los datos del servidor SMTP.
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        'BACKEND': ('django.core.mail.backends.console.EmailBackend' if DEBUG
+                    else 'django.core.mail.backends.smtp.EmailBackend'),
     },
 }
-
 
 # ---------------------------------------------------------------------------
 # Seguridad (HDU-T2 / RNF04). Referencia: informe, secciones 5.4 y plan S01-S09
@@ -214,3 +218,63 @@ if not DEBUG:
 
 # La IP del cliente solo se toma de X-Forwarded-For si hay un proxy de confianza (Nginx)
 CONFIAR_X_FORWARDED_FOR = os.getenv('CONFIAR_X_FORWARDED_FOR') == 'True'
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Logging (Paso 9). La bitacora de la base de datos registra QUIEN hizo QUE sobre las calificaciones;
+# estos logs son tecnicos y de seguridad (errores, accesos denegados, intentos de login) para operar el
+# sistema. Nunca se escriben contrasenas, claves ni el contenido de los formularios.
+#   logs/nuam.log        errores de Django y eventos de la aplicacion
+#   logs/seguridad.log   login fallido, cuenta bloqueada, acceso denegado, cambios en calificaciones
+# En el servidor se puede mover con LOG_DIR (p. ej. /var/log/nuam) y subir el detalle con LOG_NIVEL=DEBUG.
+# ---------------------------------------------------------------------------------------------------------
+LOG_DIR = Path(os.getenv('LOG_DIR') or BASE_DIR / 'logs')
+LOG_NIVEL = os.getenv('LOG_NIVEL', 'INFO').upper()
+EJECUTANDO_PRUEBAS = len(sys.argv) > 1 and sys.argv[1] == 'test'
+
+
+def _puede_escribir(ruta):
+    """True si el archivo (o su carpeta, si aun no existe) admite escritura con el usuario actual."""
+    ruta = Path(ruta)
+    return os.access(ruta if ruta.exists() else ruta.parent, os.W_OK)
+
+
+def _archivo(nombre):
+    ruta = LOG_DIR / nombre
+    if not _puede_escribir(ruta):
+        # Un archivo de log inaccesible (p. ej. creado por root al ejecutar un comando con sudo) no debe
+        # dejar la aplicacion caida: se avisa una vez y ese registro sigue solo por la consola.
+        print(f'AVISO: no se puede escribir {ruta}; el registro continua solo por consola. '
+              f'Corrija el propietario con: sudo chown -R <usuario-del-servicio> {LOG_DIR}', file=sys.stderr)
+        return {'class': 'logging.StreamHandler', 'formatter': 'estandar'}
+    return {'class': 'logging.handlers.RotatingFileHandler', 'filename': str(ruta),
+            'maxBytes': 5 * 1024 * 1024, 'backupCount': 5, 'encoding': 'utf-8', 'formatter': 'estandar'}
+
+
+if EJECUTANDO_PRUEBAS:       # las pruebas no escriben archivos ni llenan la consola
+    _manejadores = {nombre: {'class': 'logging.NullHandler'} for nombre in ('consola', 'archivo_app', 'archivo_seguridad')}
+else:
+    try:
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass                 # _archivo() avisa y cae a la consola
+    _manejadores = {
+        'consola': {'class': 'logging.StreamHandler', 'formatter': 'estandar'},
+        'archivo_app': _archivo('nuam.log'),
+        'archivo_seguridad': _archivo('seguridad.log'),
+    }
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'estandar': {'format': '{asctime} {levelname} {name} {message}', 'style': '{'},
+    },
+    'handlers': _manejadores,
+    'loggers': {
+        'nuam': {'handlers': ['consola', 'archivo_app'], 'level': LOG_NIVEL, 'propagate': False},
+        'nuam.seguridad': {'handlers': ['consola', 'archivo_seguridad'], 'level': 'INFO', 'propagate': False},
+        'django': {'handlers': ['consola', 'archivo_app'], 'level': 'WARNING', 'propagate': False},
+        'django.security': {'handlers': ['consola', 'archivo_seguridad'], 'level': 'WARNING', 'propagate': False},
+    },
+}

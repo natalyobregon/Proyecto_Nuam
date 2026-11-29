@@ -8,7 +8,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from .alcance import calificaciones_visibles
 from .forms import LoginForm
 from .permisos import INGRESAR, tiene_permiso
-from .servicios import auditar, iniciar_sesion
+from .servicios import auditar, ip_cliente, iniciar_sesion, log_seguridad
 
 
 def _destino_seguro(request):
@@ -53,6 +53,10 @@ def logout_view(request):
 
 def acceso_denegado(request, exception=None):
     """Pantalla «Acceso denegado» del prototipo. Tambien es el handler403 del proyecto."""
+    usuario = getattr(request, 'user', None)
+    log_seguridad.warning('evento=acceso_denegado usuario_id=%s metodo=%s ruta=%s ip=%s',
+                          usuario.pk if usuario is not None and usuario.is_authenticated else None,
+                          request.method, request.path, ip_cliente(request))
     return render(request, 'cuentas/acceso_denegado.html', status=403)
 
 

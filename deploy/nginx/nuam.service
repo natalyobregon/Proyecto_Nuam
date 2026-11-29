@@ -1,0 +1,28 @@
+# Servicio systemd de Nuam (gunicorn).
+#   sudo cp deploy/systemd/nuam.service /etc/systemd/system/nuam.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now nuam
+#   sudo systemctl status nuam        # estado
+#   sudo journalctl -u nuam -f        # registros en vivo
+[Unit]
+Description=Nuam - Calificaciones tributarias (gunicorn)
+After=network.target mysql.service mariadb.service
+
+[Service]
+User=nuam
+Group=www-data
+WorkingDirectory=/srv/nuam
+ExecStart=/srv/nuam/.venv/bin/gunicorn nuam.wsgi:application -c /srv/nuam/deploy/gunicorn.conf.py
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=on-failure
+RestartSec=3
+RuntimeDirectory=nuam
+RuntimeDirectoryMode=0750
+# Endurecimiento: el servicio no puede escalar privilegios ni escribir fuera de sus carpetas.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/nuam /srv/nuam/archivos_cargas
+
+[Install]
+WantedBy=multi-user.target

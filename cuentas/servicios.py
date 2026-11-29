@@ -1,4 +1,5 @@
 """Logica de autenticacion: bloqueo por intentos fallidos y registro en la bitacora."""
+import logging
 from datetime import timedelta
 
 from django.conf import settings
@@ -9,6 +10,9 @@ from django.utils import timezone
 from calificaciones.models import RegistroAuditoria
 
 MENSAJE_CREDENCIALES = 'Usuario o contraseña incorrectos.'
+
+log_seguridad = logging.getLogger('nuam.seguridad')
+log_calificaciones = logging.getLogger('nuam.calificaciones')
 
 
 def mensaje_bloqueo():
@@ -26,8 +30,12 @@ def ip_cliente(request):
 
 
 def auditar(request, accion, usuario=None, **detalle):
-    RegistroAuditoria.objects.create(
-        usuario=usuario, accion=accion, ip=ip_cliente(request), detalle=detalle or None)
+    ip = ip_cliente(request)
+    RegistroAuditoria.objects.create(usuario=usuario, accion=accion, ip=ip, detalle=detalle or None)
+    # Copia tecnica en seguridad.log. Nunca se escribe el usuario tecleado (puede traer una clave por error).
+    nivel = logging.WARNING if accion == 'login_fallido' else logging.INFO
+    log_seguridad.log(nivel, 'evento=%s usuario_id=%s ip=%s motivo=%s', accion,
+                      usuario.pk if usuario else None, ip, detalle.get('motivo', '-'))
 
 
 CAMPOS_AUDITADOS = ['mercado', 'instrumento', 'ejercicio', 'secuencia_evento', 'numero_dividendo',
@@ -82,9 +90,13 @@ def registrar(request, accion, usuario, calificacion, antes=None, despues=None, 
         detalle['antes'] = antes
     elif despues is not None:
         detalle['despues'] = despues
+    ip = ip_cliente(request)
     RegistroAuditoria.objects.create(
         usuario=usuario, accion=accion, id_calificacion=calificacion.id_calificacion,
-        ip=ip_cliente(request), detalle=detalle)
+        ip=ip, detalle=detalle)
+    log_calificaciones.info('accion=%s calificacion=%s corredora_id=%s usuario_id=%s ip=%s', accion,
+                            calificacion.id_calificacion, calificacion.corredora_id,
+                            usuario.pk if usuario else None, ip)
 
 
 def _registrar_fallo(usuario):

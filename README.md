@@ -17,6 +17,7 @@ Proyecto Integrado TIHV43, Unidad 3.
 ```powershell
 git clone https://github.com/natalyobregon/Proyecto_Nuam.git
 cd Proyecto_Nuam
+git checkout Nataly
 ```
 
 ### 2. Entorno virtual y dependencias
@@ -148,6 +149,100 @@ python manage.py permisos_db
 **Limitación conocida:** como la bitácora no se puede modificar, no se puede borrar un usuario que tenga
 registros en ella (Django intentaría poner su referencia en `NULL`). Los usuarios se desactivan, no se eliminan.
 
+## Registros (logs)
+
+Además de la bitácora de la base de datos (quién hizo qué con las calificaciones), la aplicación escribe
+registros técnicos en la carpeta `logs/` (o en `LOG_DIR`), con rotación automática (5 MB × 5 archivos):
+
+| Archivo | Contenido |
+|---------|-----------|
+| `logs/nuam.log` | Errores de Django (500, problemas de configuración) y eventos de la aplicación. |
+| `logs/seguridad.log` | `login`, `login_fallido`, `logout`, `acceso_denegado` y las altas, cambios y bajas de calificaciones. |
+
+Cada línea trae fecha, nivel, usuario (id), IP y motivo. **Nunca** se escriben contraseñas, el usuario que se
+tecleó en el login (podría traer una clave por error) ni los montos o factores ingresados. `LOG_NIVEL=DEBUG`
+en el `.env` sube el detalle. Si un archivo de log no se puede escribir, la aplicación sigue funcionando y
+avisa en la consola. Durante las pruebas no se escriben archivos.
+
+## Despliegue en un servidor Linux (nginx + gunicorn)
+
+Los archivos están en `deploy/`. gunicorn y nginx corren en Linux; en Windows/WAMP se usa `runserver` solo para
+desarrollo.
+
+| Archivo | Para qué |
+|---------|----------|
+| `deploy/gunicorn.conf.py` | Servidor de la aplicación: socket Unix, workers, tiempos y límites. |
+| `deploy/nginx/nuam.conf` | HTTPS, redirección de http a https, archivos estáticos, límite de 6 MB para la carga masiva, freno a intentos de login y bloqueo de archivos ocultos. |
+| `deploy/nginx/nuam_proxy.conf` | Cabeceras que nginx envía a gunicorn (protocolo e IP del cliente). |
+| `deploy/systemd/nuam.service` | Servicio que arranca gunicorn al iniciar el servidor y lo reinicia si falla. |
+| `deploy/verificar_despliegue.sh` | Comprueba el despliegue con peticiones HTTPS reales (27 verificaciones). |
+
+**Pasos** (Ubuntu/Debian, proyecto en `/srv/nuam`, dominio `nuam.ejemplo.cl`):
+
+```bash
+# 1. Paquetes y usuario del servicio (sin shell ni contraseña)
+sudo apt install python3-venv nginx
+sudo useradd -r -s /usr/sbin/nologin -g www-data nuam
+
+# 2. Código, entorno virtual y carpetas
+sudo cp -r Proyecto_Nuam /srv/nuam && cd /srv/nuam
+sudo python3 -m venv .venv && sudo .venv/bin/pip install -r requirements.txt
+sudo mkdir -p /var/log/nuam archivos_cargas
+sudo chown -R nuam:www-data /var/log/nuam archivos_cargas
+```
+
+3. Crear `/srv/nuam/.env` con valores de producción: una `SECRET_KEY` nueva, `DEBUG=False`,
+   `ALLOWED_HOSTS=nuam.ejemplo.cl`, `CONFIAR_X_FORWARDED_FOR=True`, `LOG_DIR=/var/log/nuam`, y la base de datos
+   (`DB_USER=nuam_app` con **una contraseña**, más `DB_ADMIN_USER` / `DB_ADMIN_PASSWORD`).
+
+```bash
+# 4. Base de datos y estáticos. Se ejecutan COMO el usuario del servicio, no como root:
+#    si root crea los archivos de log, el servicio después no puede escribirlos.
+sudo -u nuam .venv/bin/python manage.py migrate --database=admin
+sudo -u nuam .venv/bin/python manage.py permisos_db
+sudo -u nuam .venv/bin/python manage.py collectstatic --noinput
+sudo -u nuam .venv/bin/python manage.py cargar_datos      # solo la primera vez, datos de ejemplo
+sudo chmod -R o+rX /srv/nuam/staticfiles
+
+# 5. Certificado. Con dominio real: sudo certbot certonly --nginx -d nuam.ejemplo.cl
+#    Para pruebas, uno autofirmado:
+sudo mkdir -p /etc/ssl/nuam
+sudo openssl req -x509 -newkey rsa:2048 -nodes -days 90 -subj "/CN=nuam.ejemplo.cl" \
+     -keyout /etc/ssl/nuam/nuam.key -out /etc/ssl/nuam/nuam.crt
+
+# 6. nginx
+sudo cp deploy/nginx/nuam_proxy.conf /etc/nginx/snippets/nuam_proxy.conf
+sudo cp deploy/nginx/nuam.conf /etc/nginx/sites-available/nuam
+sudo ln -s /etc/nginx/sites-available/nuam /etc/nginx/sites-enabled/nuam
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+
+# 7. Servicio
+sudo cp deploy/systemd/nuam.service /etc/systemd/system/nuam.service
+sudo systemctl daemon-reload && sudo systemctl enable --now nuam
+
+# 8. Verificar
+HOST=nuam.ejemplo.cl IP=127.0.0.1 bash deploy/verificar_despliegue.sh
+```
+
+Si cambias el dominio o la ruta `/srv/nuam`, ajústalos en `deploy/nginx/nuam.conf` y en
+`deploy/systemd/nuam.service`. Con certificado real, ejecuta el script con `INSEGURO=0`.
+
+**Operación diaria**
+
+```bash
+sudo systemctl status nuam            # estado del servicio
+sudo journalctl -u nuam -f            # registros de gunicorn en vivo
+sudo tail -f /var/log/nuam/seguridad.log
+sudo systemctl reload nuam            # aplicar cambios de código sin cortar conexiones
+```
+
+Tras una actualización que traiga migraciones: `migrate --database=admin`, luego `permisos_db`, `collectstatic`
+y `systemctl reload nuam`.
+
+**Avisos de `check --deploy`:** Django sugiere activar HSTS para subdominios y la lista de precarga
+(`security.W005` y `W021`). Se dejan desactivados a propósito: son decisiones que afectan a todo el dominio.
+
 ## Carga masiva por CSV
 
 Menú **Carga masiva**. Ahí se puede descargar una plantilla. Archivos de ejemplo en
@@ -231,6 +326,21 @@ WAMP no está en verde, o MySQL usa otro puerto. Revisa `DB_PORT`.
 **El filtro de fechas de la Bitácora no devuelve resultados**
 Ya está resuelto: el filtro compara rangos de fecha y no depende de las tablas de zona horaria de MySQL.
 
+**`502 Bad Gateway` en nginx**
+gunicorn no está corriendo o nginx no puede leer su socket. Revisa `sudo systemctl status nuam` y
+`sudo journalctl -u nuam -n 50`.
+
+**`AVISO: no se puede escribir /var/log/nuam/...`**
+Algún comando de Django se ejecutó como root y creó los archivos de log con ese dueño. Corrige con
+`sudo chown -R nuam:www-data /var/log/nuam` y ejecuta los comandos con `sudo -u nuam`.
+
+**`unknown directive "http2"` al probar nginx**
+Versión de nginx anterior a la 1.25.1. Usa `deploy/nginx/nuam.conf` tal como viene: ya declara
+`listen 443 ssl http2;`, que funciona en versiones viejas y nuevas.
+
+**`429 Too Many Requests` al iniciar sesión**
+nginx limita el login a 10 envíos por minuto por IP. Espera un minuto.
+
 **La carga masiva rechaza un CSV que antes funcionaba**
 Probablemente se guardó con Excel. Vuelve a descargar la plantilla o usa los archivos de `fixtures_csv/`.
 
@@ -240,6 +350,8 @@ Probablemente se guardó con Excel. Vuelve a descargar la plantilla o usa los ar
 nuam/             configuración (settings.py, settings_test.py, urls.py)
 cuentas/          login, bloqueo por intentos, permisos por rol, alcance por corredora
 calificaciones/   modelos, cálculo de factores, carga masiva, bitácora, plantillas
-static/           CSS propio y Bootstrap local (sin CDN)
+static/           CSS y JavaScript propios, y Bootstrap local (sin CDN)
+deploy/           gunicorn, nginx, systemd y script de verificación del despliegue
 templates/        plantilla base y páginas de error
 ```
+
