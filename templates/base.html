@@ -8,14 +8,21 @@
   <link rel="stylesheet" href="{% static 'css/nuam.css' %}">
 </head>
 <body class="{% block clase_body %}{% endblock %}">
+<a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
 {% block barra %}
 <nav class="navbar barra-nuam" aria-label="Barra superior">
-  <div class="container-fluid gap-2">
+  <div class="barra-contenido">
     <a class="navbar-brand" href="{% url 'grilla' %}">nuam</a>
     {% if user.is_authenticated %}
-    <div class="d-flex align-items-center gap-3 ms-auto">
+    <div class="barra-enlaces">
+      {% if nav_calificaciones %}<a class="enlace-barra{% if nav_activa == 'calificaciones' %} activo{% endif %}" href="{% url 'grilla' %}"{% if nav_activa == 'calificaciones' %} aria-current="page"{% endif %}>Calificaciones</a>{% endif %}
+      {% if nav_carga_masiva %}<a class="enlace-barra{% if nav_activa == 'carga' %} activo{% endif %}" href="{% url 'carga_masiva' %}"{% if nav_activa == 'carga' %} aria-current="page"{% endif %}>Carga masiva</a>{% endif %}
+      {% if nav_bitacora %}<a class="enlace-barra{% if nav_activa == 'bitacora' %} activo{% endif %}" href="{% url 'bitacora' %}"{% if nav_activa == 'bitacora' %} aria-current="page"{% endif %}>Bitácora</a>{% endif %}
+      {% if nav_admin %}<a class="enlace-barra" href="/admin/">Administración</a>{% endif %}
+    </div>
+    <div class="barra-usuario">
       <span class="usuario-info text-end">
-        {{ user.get_username }} · {{ user.get_rol_display }}{% if user.corredora %} · {{ user.corredora.nombre }}{% endif %}
+        <strong>{{ user.get_username }}</strong><br>{{ user.get_rol_display }}{% if user.corredora %} · {{ user.corredora.nombre }}{% endif %}
       </span>
       <form method="post" action="{% url 'cuentas:logout' %}">
         {% csrf_token %}
@@ -26,7 +33,7 @@
   </div>
 </nav>
 {% endblock %}
-<main class="container-fluid py-4 px-3 px-md-4">
+<main id="contenido" class="{% block clase_main %}container-fluid py-4 px-3 px-md-4 contenido-nuam{% endblock %}">
   {% block contenido %}{% endblock %}
 </main>
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>

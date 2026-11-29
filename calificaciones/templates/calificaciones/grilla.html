@@ -2,21 +2,17 @@
 {% block titulo %}Calificaciones tributarias{% endblock %}
 
 {% block contenido %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h1 class="h4 fw-bold mb-0">Calificaciones tributarias</h1>
-
+<div class="encabezado-pagina">
+  <div>
+    <p class="migas">Inicio / Calificaciones</p>
+    <h1 class="mb-0">Calificaciones tributarias</h1>
+  </div>
   <div class="d-flex flex-wrap gap-2">
-    {% if puede_ingresar %}
-      <a href="{% url 'ingresar' %}" class="btn btn-primary">Ingresar</a>
-    {% endif %}
     {% if puede_carga_masiva %}
       <a href="{% url 'carga_masiva' %}" class="btn btn-outline-primary">Carga masiva</a>
     {% endif %}
-    {% if puede_bitacora %}
-      <a href="{% url 'bitacora' %}" class="btn btn-outline-primary">Bitácora</a>
-    {% endif %}
-    {% if puede_admin_usuarios %}
-      <a href="/admin/" class="btn btn-outline-secondary">Administración</a>
+    {% if puede_ingresar %}
+      <a href="{% url 'ingresar' %}" class="btn btn-primary">Ingresar calificación</a>
     {% endif %}
   </div>
 </div>
@@ -102,9 +98,9 @@
         <tr>
           <td class="fw-semibold col-fija-izq">{{ c.instrumento }}</td>
           <td>{{ c.ejercicio }}</td>
-          <td>{{ c.mercado }}</td>
+          <td><span class="etq etq-mercado">{{ c.mercado }}</span></td>
           <td>{{ c.corredora.nombre }}</td>
-          <td>{{ c.get_origen_display }}</td>
+          <td><span class="etq etq-{{ c.origen }}">{{ c.get_origen_display }}</span></td>
           <td>{{ c.secuencia_evento|stringformat:"d" }}</td>
           <td>{{ c.tipo_sociedad }}</td>
           <td>{% if c.isfut %}Sí{% else %}No{% endif %}</td>
