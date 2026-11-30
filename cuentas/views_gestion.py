@@ -32,7 +32,7 @@ def _si_no(valor):
 
 
 def _foto_usuario(u):
-    return {'usuario': u.username, 'nombre': u.first_name, 'apellido': u.last_name, 'correo': u.email,
+    return {'correo': u.email or u.username, 'nombre': u.first_name, 'apellido': u.last_name,
             'rol': u.get_rol_display(), 'corredora': u.corredora.nombre if u.corredora_id else '',
             'activo': _si_no(u.is_active)}
 
@@ -59,7 +59,7 @@ def _bloqueado(usuario, ahora):
 
 
 def _detalle_usuario(u, **extra):
-    return {'entidad': 'usuario', 'objetivo': u.username, 'objetivo_id': u.pk,
+    return {'entidad': 'usuario', 'objetivo': u.email or u.username, 'objetivo_id': u.pk,
             'corredora_id': u.corredora_id, 'corredora': u.corredora.nombre if u.corredora_id else '', **extra}
 
 
@@ -74,10 +74,10 @@ def _detalle_corredora(c, **extra):
 def usuario_lista(request):
     f = {k: (request.GET.get(k) or '').strip()[:60] for k in ('q', 'rol', 'corredora', 'estado')}
     ahora = timezone.now()
-    consulta = _usuarios_gestionables().order_by('username')
+    consulta = _usuarios_gestionables().order_by('email', 'username')
     if f['q']:
-        consulta = consulta.filter(Q(username__icontains=f['q']) | Q(first_name__icontains=f['q'])
-                                   | Q(last_name__icontains=f['q']) | Q(email__icontains=f['q']))
+        consulta = consulta.filter(Q(email__icontains=f['q']) | Q(first_name__icontains=f['q'])
+                                   | Q(last_name__icontains=f['q']) | Q(username__icontains=f['q']))
     if f['rol'] in dict(Usuario.ROLES):
         consulta = consulta.filter(rol=f['rol'])
     else:
@@ -112,7 +112,7 @@ def usuario_nuevo(request):
     if request.method == 'POST' and form.is_valid():
         u = form.save()
         auditar(request, 'crear', request.user, **_detalle_usuario(u, despues=_foto_usuario(u)))
-        messages.success(request, f'Usuario «{u.username}» creado. Entréguele la contraseña temporal por un canal seguro.')
+        messages.success(request, f'Usuario «{u.email}» creado. Entréguele la contraseña temporal por un canal seguro.')
         return redirect('cuentas:usuario_lista')
     return render(request, 'cuentas/gestion/usuario_form.html', {'form': form, 'modo': 'nuevo'})
 
@@ -128,7 +128,7 @@ def usuario_editar(request, pk):
         cambios = _cambios(antes, _foto_usuario(u))
         if cambios:
             auditar(request, 'modificar', request.user, **_detalle_usuario(u, cambios=cambios))
-            messages.success(request, f'Usuario «{u.username}» actualizado.')
+            messages.success(request, f'Usuario «{u.email or u.username}» actualizado.')
         else:
             messages.info(request, 'No hubo cambios que guardar.')
         return redirect('cuentas:usuario_lista')
@@ -149,7 +149,7 @@ def usuario_clave(request, pk):
         if u.pk == request.user.pk:
             update_session_auth_hash(request, u)    # no cerrar la sesión de quien cambia su propia clave
         auditar(request, 'modificar', request.user, **_detalle_usuario(u, evento='usuario_clave_restablecida'))
-        messages.success(request, f'Contraseña de «{u.username}» restablecida. Sus sesiones abiertas se cerraron.')
+        messages.success(request, f'Contraseña de «{u.email or u.username}» restablecida. Sus sesiones abiertas se cerraron.')
         return redirect('cuentas:usuario_lista')
     return render(request, 'cuentas/gestion/usuario_clave.html', {'form': form, 'objetivo': u})
 
@@ -160,7 +160,7 @@ def usuario_desbloquear(request, pk):
     u = get_object_or_404(_usuarios_gestionables(), pk=pk)
     Usuario.objects.filter(pk=u.pk).update(bloqueado_hasta=None, intentos_fallidos=0)
     auditar(request, 'modificar', request.user, **_detalle_usuario(u, evento='usuario_desbloqueado'))
-    messages.success(request, f'Cuenta «{u.username}» desbloqueada.')
+    messages.success(request, f'Cuenta «{u.email or u.username}» desbloqueada.')
     return redirect('cuentas:usuario_lista')
 
 

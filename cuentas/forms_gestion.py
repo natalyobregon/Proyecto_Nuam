@@ -3,6 +3,7 @@ import re
 
 from django import forms
 from django.contrib.auth import password_validation
+from django.db.models import Q
 
 from calificaciones.models import Corredora, Usuario
 
@@ -45,10 +46,10 @@ class ClaveTemporalMixin:
 class UsuarioForm(ClaveTemporalMixin, forms.ModelForm):
     class Meta:
         model = Usuario
-        fields = ['username', 'first_name', 'last_name', 'email', 'rol', 'corredora', 'is_active']
-        labels = {'username': 'Nombre de usuario', 'first_name': 'Nombre', 'last_name': 'Apellido',
-                  'email': 'Correo', 'rol': 'Rol', 'corredora': 'Corredora', 'is_active': 'Cuenta activa'}
-        help_texts = {'username': 'Hasta 150 caracteres: letras, números y @ . + - _',
+        fields = ['email', 'first_name', 'last_name', 'rol', 'corredora', 'is_active']
+        labels = {'email': 'Correo electrónico', 'first_name': 'Nombre', 'last_name': 'Apellido',
+                  'rol': 'Rol', 'corredora': 'Corredora', 'is_active': 'Cuenta activa'}
+        help_texts = {'email': 'Es el identificador con que la persona inicia sesión.',
                       'is_active': 'Una cuenta inactiva no puede iniciar sesión. Las cuentas no se eliminan: '
                                    'así la bitácora conserva quién hizo cada acción.'}
 
@@ -59,25 +60,25 @@ class UsuarioForm(ClaveTemporalMixin, forms.ModelForm):
         self.fields['corredora'].queryset = Corredora.objects.filter(es_bolsa=False).order_by('nombre')
         self.fields['corredora'].empty_label = 'Sin corredora (solo administradores)'
         self.fields['corredora'].required = False
+        self.fields['email'].required = True
         self.fields['rol'].help_text = ('Operador: ingresa y modifica calificaciones de su corredora. '
                                         'Administrador: consulta, ve la bitácora y gestiona usuarios.')
         if self.es_nuevo:
             self.fields['is_active'].initial = True
             self._agregar_campos_clave()
         else:
-            self.fields['username'].disabled = True
             if editor is not None and editor.pk == self.instance.pk:
                 for nombre in ('rol', 'is_active', 'corredora'):
                     self.fields[nombre].disabled = True
                 self.fields['rol'].help_text = 'No puede cambiar su propio rol ni desactivar su propia cuenta.'
         _estilo_bootstrap(self)
 
-    def clean_username(self):
-        nombre = self.cleaned_data['username']
-        repetido = Usuario.objects.filter(username__iexact=nombre).exclude(pk=self.instance.pk)
-        if repetido.exists():
-            raise forms.ValidationError('Ya existe un usuario con ese nombre.')
-        return nombre
+    def clean_email(self):
+        correo = self.cleaned_data['email'].strip().lower()
+        repetido = Usuario.objects.filter(Q(email__iexact=correo) | Q(username__iexact=correo))
+        if repetido.exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('Ya existe una cuenta con ese correo.')
+        return correo
 
     def clean(self):
         datos = super().clean()
@@ -87,12 +88,13 @@ class UsuarioForm(ClaveTemporalMixin, forms.ModelForm):
         if rol == Usuario.ROL_ADMIN and corredora is not None:
             self.add_error('corredora', 'El administrador de Nuam no pertenece a ninguna corredora.')
         if self.es_nuevo:
-            self._validar_clave(Usuario(username=datos.get('username', '')))
+            self._validar_clave(Usuario(username=datos.get('email', ''), email=datos.get('email', '')))
         return datos
 
     def save(self, commit=True):
         usuario = super().save(commit=False)
         if self.es_nuevo:
+            usuario.username = usuario.email            # nombre interno: el sistema se maneja con el correo
             usuario.set_password(self.cleaned_data['password1'])
             usuario.is_staff = False          # el panel técnico de Django queda solo para el superusuario
             usuario.is_superuser = False

@@ -111,9 +111,26 @@ def _registrar_fallo(usuario):
     return False
 
 
+def _buscar_cuenta(identificador):
+    """Cuenta por correo (sin distinguir mayúsculas) o, si no, por nombre de usuario interno.
+
+    El correo debe identificar a una sola cuenta; si hubiera dos iguales no se adivina cuál es.
+    """
+    Usuario = get_user_model()
+    consulta = Usuario.objects.select_related('corredora')
+    if '@' in identificador:
+        coincidencias = list(consulta.filter(email__iexact=identificador)[:2])
+        if len(coincidencias) == 1:
+            return coincidencias[0]
+        if len(coincidencias) > 1:
+            return None
+    return consulta.filter(username=identificador).first()
+
+
 def iniciar_sesion(request, username, password):
     """Intenta autenticar. Devuelve (usuario | None, mensaje_de_error | None).
 
+    - Se entra con el correo (o con el nombre de usuario interno de las cuentas antiguas).
     - Mismo mensaje para usuario inexistente y contrasena incorrecta (no revela cuentas).
     - Cuenta bloqueada: no se evalua la contrasena hasta que pase el plazo.
     - Corredora desactivada: no puede entrar nadie de esa corredora.
@@ -121,14 +138,16 @@ def iniciar_sesion(request, username, password):
     """
     Usuario = get_user_model()
     username = (username or '').strip()
-    candidato = Usuario.objects.select_related('corredora').filter(username=username).first()
+    candidato = _buscar_cuenta(username)
     ahora = timezone.now()
 
     if candidato and candidato.bloqueado_hasta and candidato.bloqueado_hasta > ahora:
         auditar(request, 'login_fallido', candidato, motivo='cuenta_bloqueada')
         return None, mensaje_bloqueo()
 
-    usuario = authenticate(request, username=username, password=password)  # rechaza is_active=False
+    # authenticate usa el nombre de usuario interno de la cuenta encontrada (quien teclea el correo no lo conoce).
+    usuario = authenticate(request, username=candidato.username if candidato else username,
+                           password=password)  # rechaza is_active=False
 
     if usuario and usuario.corredora_id and not usuario.corredora.activa:
         auditar(request, 'login_fallido', usuario, motivo='corredora_inactiva')

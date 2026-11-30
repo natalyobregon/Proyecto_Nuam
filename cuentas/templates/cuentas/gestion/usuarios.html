@@ -18,7 +18,7 @@
   <div class="row g-2 align-items-end">
     <div class="col-12 col-md-3">
       <label for="f-q" class="form-label small fw-semibold mb-1">Buscar</label>
-      <input type="search" id="f-q" name="q" value="{{ f.q }}" maxlength="60" placeholder="Usuario, nombre o correo" class="form-control form-control-sm">
+      <input type="search" id="f-q" name="q" value="{{ f.q }}" maxlength="60" placeholder="Correo o nombre" class="form-control form-control-sm">
     </div>
     <div class="col-6 col-md-2">
       <label for="f-rol" class="form-label small fw-semibold mb-1">Rol</label>
@@ -53,9 +53,8 @@
     <caption class="visually-hidden">Usuarios del sistema</caption>
     <thead>
       <tr>
-        <th scope="col">Usuario</th>
+        <th scope="col">Correo electrónico</th>
         <th scope="col">Nombre</th>
-        <th scope="col">Correo</th>
         <th scope="col">Rol</th>
         <th scope="col">Corredora</th>
         <th scope="col">Estado</th>
@@ -67,9 +66,8 @@
       {% for fila in filas %}
         {% with u=fila.u %}
         <tr>
-          <td class="fw-semibold">{{ u.username }}</td>
+          <td class="fw-semibold">{{ u.email|default:u.username }}</td>
           <td>{{ u.get_full_name|default:"—" }}</td>
-          <td>{{ u.email|default:"—" }}</td>
           <td><span class="etq {% if u.rol == 'administrador' %}etq-rol-admin{% else %}etq-mercado{% endif %}">{{ u.get_rol_display }}</span></td>
           <td>{{ u.corredora.nombre|default:"—" }}</td>
           <td>
@@ -94,7 +92,7 @@
         {% endwith %}
       {% empty %}
         <tr>
-          <td colspan="8" class="text-center py-4 fw-semibold">
+          <td colspan="7" class="text-center py-4 fw-semibold">
             {% if hay_filtros %}No se encontraron usuarios para los filtros seleccionados.{% else %}No hay usuarios registrados.{% endif %}
           </td>
         </tr>

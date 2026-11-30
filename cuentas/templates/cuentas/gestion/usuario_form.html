@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="encabezado-pagina">
   <div>
-    <p class="migas">Inicio / Administración / <a href="{% url 'cuentas:usuario_lista' %}">Usuarios</a> / {% if modo == 'nuevo' %}Nuevo{% else %}{{ objetivo.username }}{% endif %}</p>
+    <p class="migas">Inicio / Administración / <a href="{% url 'cuentas:usuario_lista' %}">Usuarios</a> / {% if modo == 'nuevo' %}Nuevo{% else %}{{ objetivo.email|default:objetivo.username }}{% endif %}</p>
     <h1 class="mb-0">{% if modo == 'nuevo' %}Nuevo usuario{% else %}Editar usuario{% endif %}</h1>
   </div>
   <a href="{% url 'cuentas:usuario_lista' %}" class="btn btn-outline-secondary">Volver a usuarios</a>
@@ -21,8 +21,7 @@
 <form method="post" novalidate class="card card-body shadow-sm formulario-gestion">
   {% csrf_token %}
   <div class="row g-3">
-    <div class="col-12 col-md-6">{% include 'cuentas/gestion/_campo.html' with campo=form.username %}</div>
-    <div class="col-12 col-md-6">{% include 'cuentas/gestion/_campo.html' with campo=form.email %}</div>
+    <div class="col-12">{% include 'cuentas/gestion/_campo.html' with campo=form.email %}</div>
     <div class="col-12 col-md-6">{% include 'cuentas/gestion/_campo.html' with campo=form.first_name %}</div>
     <div class="col-12 col-md-6">{% include 'cuentas/gestion/_campo.html' with campo=form.last_name %}</div>
     <div class="col-12 col-md-6">{% include 'cuentas/gestion/_campo.html' with campo=form.rol %}</div>

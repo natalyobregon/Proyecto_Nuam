@@ -11,7 +11,7 @@ CLAVE = 'ClaveSegura#2025'
 
 
 def datos_usuario(**extra):
-    base = {'username': 'nuevo_op', 'first_name': 'Ana', 'last_name': 'Pérez', 'email': 'ana@ejemplo.cl',
+    base = {'email': 'ana@ejemplo.cl', 'first_name': 'Ana', 'last_name': 'Pérez',
             'rol': Usuario.ROL_OPERADOR, 'is_active': 'on', 'password1': CLAVE, 'password2': CLAVE}
     base.update(extra)
     return base
@@ -23,9 +23,12 @@ class GestionBase(TestCase):
         cls.andes = Corredora.objects.create(nombre='Andes S.A.', rut='76.111.111-1')
         cls.pacifico = Corredora.objects.create(nombre='Pacifico S.A.', rut='76.222.222-2')
         cls.bolsa = Corredora.objects.create(nombre='Bolsa', rut='90.000.000-0', es_bolsa=True)
-        cls.admin = Usuario.objects.create_user('adm', password=CLAVE, rol=Usuario.ROL_ADMIN, is_staff=True)
-        cls.tecnico = Usuario.objects.create_superuser('tecnico', password=CLAVE, rol=Usuario.ROL_ADMIN)
-        cls.op = Usuario.objects.create_user('op_andes', password=CLAVE, rol=Usuario.ROL_OPERADOR, corredora=cls.andes)
+        cls.admin = Usuario.objects.create_user('adm', password=CLAVE, email='adm@nuam.cl', rol=Usuario.ROL_ADMIN,
+                                                is_staff=True)
+        cls.tecnico = Usuario.objects.create_superuser('tecnico', password=CLAVE, email='tecnico@nuam.cl',
+                                                       rol=Usuario.ROL_ADMIN)
+        cls.op = Usuario.objects.create_user('op_andes', password=CLAVE, email='op_andes@andes.cl',
+                                             rol=Usuario.ROL_OPERADOR, corredora=cls.andes)
 
     def setUp(self):
         self.client.force_login(self.admin)
@@ -72,32 +75,34 @@ class AccesoTests(GestionBase):
 class UsuariosTests(GestionBase):
     def test_la_lista_oculta_al_superusuario(self):
         html = self.client.get(reverse('cuentas:usuario_lista')).content.decode()
-        self.assertIn('op_andes', html)
+        self.assertIn('op_andes@andes.cl', html)
         self.assertNotIn('tecnico', html)
 
     def test_filtros_por_rol_corredora_y_estado(self):
-        Usuario.objects.create_user('op_pac', password=CLAVE, rol=Usuario.ROL_OPERADOR, corredora=self.pacifico,
-                                    is_active=False)
-        Usuario.objects.create_user('op_bloq', password=CLAVE, rol=Usuario.ROL_OPERADOR, corredora=self.andes,
+        Usuario.objects.create_user('op_pac', password=CLAVE, email='op_pac@pac.cl', rol=Usuario.ROL_OPERADOR,
+                                    corredora=self.pacifico, is_active=False)
+        Usuario.objects.create_user('op_bloq', password=CLAVE, email='op_bloq@andes.cl', rol=Usuario.ROL_OPERADOR,
+                                    corredora=self.andes,
                                     bloqueado_hasta=timezone.now() + timezone.timedelta(minutes=10))
         url = reverse('cuentas:usuario_lista')
         h = self.client.get(url, {'estado': 'inactivo'}).content.decode()
-        self.assertIn('op_pac', h); self.assertNotIn('op_bloq', h); self.assertNotIn('op_andes', h)
+        self.assertIn('op_pac@pac.cl', h); self.assertNotIn('op_bloq@', h); self.assertNotIn('op_andes@', h)
         h = self.client.get(url, {'estado': 'bloqueado'}).content.decode()
-        self.assertIn('op_bloq', h); self.assertNotIn('op_andes', h)
+        self.assertIn('op_bloq@andes.cl', h); self.assertNotIn('op_andes@', h)
         h = self.client.get(url, {'estado': 'activo'}).content.decode()
-        self.assertIn('op_andes', h); self.assertNotIn('op_bloq', h); self.assertNotIn('op_pac', h)
+        self.assertIn('op_andes@andes.cl', h); self.assertNotIn('op_bloq@', h); self.assertNotIn('op_pac@', h)
         h = self.client.get(url, {'corredora': self.pacifico.pk}).content.decode()
-        self.assertIn('op_pac', h); self.assertNotIn('op_andes', h)
+        self.assertIn('op_pac@pac.cl', h); self.assertNotIn('op_andes@', h)
         h = self.client.get(url, {'rol': 'administrador'}).content.decode()
-        self.assertIn('>adm<', h); self.assertNotIn('op_andes', h)
+        self.assertIn('adm@nuam.cl', h); self.assertNotIn('op_andes@', h)
         h = self.client.get(url, {'q': 'zzzz'}).content.decode()
         self.assertIn('No se encontraron usuarios para los filtros seleccionados.', h)
 
     def test_crear_usuario_queda_sin_acceso_tecnico_y_con_clave_valida(self):
         r = self.client.post(reverse('cuentas:usuario_nuevo'), datos_usuario(corredora=self.andes.pk))
         self.assertRedirects(r, reverse('cuentas:usuario_lista'))
-        u = Usuario.objects.get(username='nuevo_op')
+        u = Usuario.objects.get(email='ana@ejemplo.cl')
+        self.assertEqual(u.username, 'ana@ejemplo.cl')        # nombre interno = correo
         self.assertFalse(u.is_staff); self.assertFalse(u.is_superuser)
         self.assertTrue(u.check_password(CLAVE))
         self.assertEqual(u.corredora, self.andes)
@@ -106,7 +111,7 @@ class UsuariosTests(GestionBase):
         self.client.post(reverse('cuentas:usuario_nuevo'), datos_usuario(corredora=self.andes.pk))
         r = self.ultimo_registro()
         self.assertEqual((r.accion, r.usuario), ('crear', self.admin))
-        self.assertEqual(r.detalle['objetivo'], 'nuevo_op')
+        self.assertEqual(r.detalle['objetivo'], 'ana@ejemplo.cl')
         self.assertEqual(r.detalle['corredora_id'], self.andes.pk)
         self.assertEqual(r.detalle['despues']['rol'], 'Operador')
         self.assertNotIn(CLAVE, str(r.detalle))
@@ -116,7 +121,7 @@ class UsuariosTests(GestionBase):
         r = self.client.post(reverse('cuentas:usuario_nuevo'), datos_usuario())
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'Un operador debe pertenecer a una corredora.')
-        self.assertFalse(Usuario.objects.filter(username='nuevo_op').exists())
+        self.assertFalse(Usuario.objects.filter(email='ana@ejemplo.cl').exists())
 
     def test_un_administrador_no_puede_tener_corredora(self):
         r = self.client.post(reverse('cuentas:usuario_nuevo'),
@@ -135,17 +140,28 @@ class UsuariosTests(GestionBase):
         self.assertTrue(r.context['form'].errors['password1'])
         r = self.client.post(url, datos_usuario(corredora=self.andes.pk, password2='OtraClave#2025x'))
         self.assertContains(r, 'Las contraseñas no coinciden.')
-        self.assertFalse(Usuario.objects.filter(username='nuevo_op').exists())
+        self.assertFalse(Usuario.objects.filter(email='ana@ejemplo.cl').exists())
 
-    def test_nombre_de_usuario_repetido_sin_distinguir_mayusculas(self):
+    def test_correo_repetido_sin_distinguir_mayusculas(self):
         r = self.client.post(reverse('cuentas:usuario_nuevo'),
-                             datos_usuario(username='OP_ANDES', corredora=self.andes.pk))
-        self.assertContains(r, 'Ya existe un usuario con ese nombre.')
+                             datos_usuario(email='OP_ANDES@Andes.CL', corredora=self.andes.pk))
+        self.assertContains(r, 'Ya existe una cuenta con ese correo.')
+
+    def test_el_correo_es_obligatorio_y_no_se_pide_nombre_de_usuario(self):
+        r = self.client.post(reverse('cuentas:usuario_nuevo'), datos_usuario(email='', corredora=self.andes.pk))
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.context['form'].errors['email'])
+        self.assertNotIn('name="username"', self.client.get(reverse('cuentas:usuario_nuevo')).content.decode())
+
+    def test_el_correo_se_guarda_en_minusculas(self):
+        self.client.post(reverse('cuentas:usuario_nuevo'),
+                         datos_usuario(email='  Maria.Lopez@Ejemplo.CL ', corredora=self.andes.pk))
+        self.assertTrue(Usuario.objects.filter(email='maria.lopez@ejemplo.cl').exists())
 
     def test_editar_registra_antes_y_despues(self):
         url = reverse('cuentas:usuario_editar', args=[self.op.pk])
-        r = self.client.post(url, {'first_name': 'Luis', 'last_name': '', 'email': '', 'rol': 'operador',
-                                   'corredora': self.pacifico.pk, 'is_active': 'on'})
+        r = self.client.post(url, {'first_name': 'Luis', 'last_name': '', 'email': 'op_andes@andes.cl',
+                                   'rol': 'operador', 'corredora': self.pacifico.pk, 'is_active': 'on'})
         self.assertRedirects(r, reverse('cuentas:usuario_lista'))
         self.op.refresh_from_db()
         self.assertEqual(self.op.corredora, self.pacifico)
@@ -158,27 +174,41 @@ class UsuariosTests(GestionBase):
     def test_guardar_sin_cambios_no_registra(self):
         antes = RegistroAuditoria.objects.count()
         self.client.post(reverse('cuentas:usuario_editar', args=[self.op.pk]), {
-            'first_name': '', 'last_name': '', 'email': '', 'rol': 'operador',
+            'first_name': '', 'last_name': '', 'email': 'op_andes@andes.cl', 'rol': 'operador',
             'corredora': self.andes.pk, 'is_active': 'on'})
         self.assertEqual(RegistroAuditoria.objects.count(), antes)
 
-    def test_el_nombre_de_usuario_no_se_puede_cambiar(self):
-        self.client.post(reverse('cuentas:usuario_editar', args=[self.op.pk]), {
-            'username': 'otro_nombre', 'first_name': '', 'last_name': '', 'email': '', 'rol': 'operador',
-            'corredora': self.andes.pk, 'is_active': 'on'})
+    def test_cambiar_el_correo_no_toca_el_nombre_interno_y_no_puede_repetirse(self):
+        url = reverse('cuentas:usuario_editar', args=[self.op.pk])
+        base = {'first_name': '', 'last_name': '', 'rol': 'operador', 'corredora': self.andes.pk, 'is_active': 'on',
+                'username': 'otro_nombre'}
+        r = self.client.post(url, {**base, 'email': 'adm@nuam.cl'})            # ya lo usa otra cuenta
+        self.assertContains(r, 'Ya existe una cuenta con ese correo.')
+        self.client.post(url, {**base, 'email': 'nuevo.correo@andes.cl'})
         self.op.refresh_from_db()
-        self.assertEqual(self.op.username, 'op_andes')
+        self.assertEqual((self.op.email, self.op.username), ('nuevo.correo@andes.cl', 'op_andes'))
+        self.assertEqual(self.ultimo_registro().detalle['cambios']['correo'],
+                         {'antes': 'op_andes@andes.cl', 'despues': 'nuevo.correo@andes.cl'})
+
+    def test_una_cuenta_antigua_sin_correo_obliga_a_completarlo_al_editar(self):
+        vieja = Usuario.objects.create_user('vieja', password=CLAVE, rol=Usuario.ROL_OPERADOR, corredora=self.andes)
+        r = self.client.post(reverse('cuentas:usuario_editar', args=[vieja.pk]), {
+            'first_name': '', 'last_name': '', 'email': '', 'rol': 'operador',
+            'corredora': self.andes.pk, 'is_active': 'on'})
+        self.assertTrue(r.context['form'].errors['email'])
 
     def test_desactivar_a_otro_usuario_le_impide_iniciar_sesion(self):
         self.client.post(reverse('cuentas:usuario_editar', args=[self.op.pk]), {
-            'first_name': '', 'last_name': '', 'email': '', 'rol': 'operador', 'corredora': self.andes.pk})
+            'first_name': '', 'last_name': '', 'email': 'op_andes@andes.cl', 'rol': 'operador',
+            'corredora': self.andes.pk})
         self.op.refresh_from_db()
         self.assertFalse(self.op.is_active)
         self.assertEqual(self.ultimo_registro().detalle['cambios']['activo'], {'antes': 'Sí', 'despues': 'No'})
 
     def test_no_puede_desactivarse_ni_cambiar_su_propio_rol(self):
         self.client.post(reverse('cuentas:usuario_editar', args=[self.admin.pk]), {
-            'first_name': 'Yo', 'last_name': '', 'email': '', 'rol': 'operador', 'corredora': self.andes.pk})
+            'first_name': 'Yo', 'last_name': '', 'email': 'adm@nuam.cl', 'rol': 'operador',
+            'corredora': self.andes.pk})
         self.admin.refresh_from_db()
         self.assertTrue(self.admin.is_active)
         self.assertEqual(self.admin.rol, Usuario.ROL_ADMIN)
@@ -196,7 +226,7 @@ class UsuariosTests(GestionBase):
 
     def test_no_puede_darse_poder_tecnico_enviando_campos_extra(self):
         self.client.post(reverse('cuentas:usuario_editar', args=[self.admin.pk]), {
-            'first_name': '', 'last_name': '', 'email': '', 'rol': 'administrador',
+            'first_name': '', 'last_name': '', 'email': 'adm@nuam.cl', 'rol': 'administrador',
             'is_superuser': 'on', 'is_staff': 'on', 'is_active': 'on'})
         self.admin.refresh_from_db()
         self.assertFalse(self.admin.is_superuser)
@@ -317,10 +347,10 @@ class CorredorasTests(GestionBase):
 class BitacoraDeGestionTests(GestionBase):
     def test_la_bitacora_muestra_los_cambios_de_gestion_y_se_filtra_por_corredora(self):
         self.client.post(reverse('cuentas:usuario_editar', args=[self.op.pk]), {
-            'first_name': 'Luis', 'last_name': '', 'email': '', 'rol': 'operador',
+            'first_name': 'Luis', 'last_name': '', 'email': 'op_andes@andes.cl', 'rol': 'operador',
             'corredora': self.andes.pk, 'is_active': 'on'})
         html = self.client.get(reverse('bitacora'), {'corredora': self.andes.pk}).content.decode()
-        self.assertIn('Usuario op_andes: 1 campo modificado', html)
+        self.assertIn('Usuario op_andes@andes.cl: 1 campo modificado', html)
         reg = self.ultimo_registro()
         det = self.client.get(reverse('bitacora_detalle', args=[reg.pk])).content.decode()
         self.assertIn('Nombre', det)
@@ -330,5 +360,51 @@ class BitacoraDeGestionTests(GestionBase):
         self.client.post(reverse('cuentas:usuario_clave', args=[self.op.pk]),
                          {'password1': 'NuevaClave#2026ab', 'password2': 'NuevaClave#2026ab'})
         html = self.client.get(reverse('bitacora')).content.decode()
-        self.assertIn('Usuario op_andes: contraseña restablecida', html)
+        self.assertIn('Usuario op_andes@andes.cl: contraseña restablecida', html)
         self.assertNotIn('NuevaClave', html)
+
+
+class InicioDeSesionPorCorreoTests(GestionBase):
+    def entrar(self, identificador, clave=CLAVE):
+        self.client.logout()
+        return self.client.post(reverse('cuentas:login'), {'username': identificador, 'password': clave})
+
+    def test_se_entra_con_el_correo_sin_distinguir_mayusculas(self):
+        for escrito in ('op_andes@andes.cl', 'OP_Andes@ANDES.cl', '  op_andes@andes.cl '):
+            r = self.entrar(escrito)
+            self.assertEqual(r.status_code, 302, escrito)
+            self.assertEqual(int(self.client.session['_auth_user_id']), self.op.pk)
+
+    def test_las_cuentas_antiguas_siguen_entrando_con_su_nombre_de_usuario(self):
+        self.assertEqual(self.entrar('op_andes').status_code, 302)
+
+    def test_clave_incorrecta_con_correo_cuenta_el_intento_y_bloquea(self):
+        from django.conf import settings
+        for _ in range(settings.LOGIN_MAX_INTENTOS):
+            r = self.entrar('op_andes@andes.cl', 'incorrecta')
+            self.assertEqual(r.status_code, 200)
+        self.op.refresh_from_db()
+        self.assertIsNotNone(self.op.bloqueado_hasta)
+        self.assertEqual(self.entrar('op_andes@andes.cl').status_code, 200)       # bloqueada aunque la clave sea buena
+
+    def test_correo_inexistente_da_el_mismo_mensaje_generico(self):
+        a = self.entrar('nadie@ejemplo.cl').content.decode()
+        b = self.entrar('op_andes@andes.cl', 'incorrecta').content.decode()
+        mensaje = re.search(r'role="alert"[^>]*>\s*(.*?)\s*<', a, re.S).group(1)
+        self.assertIn(mensaje, b)
+
+    def test_si_dos_cuentas_comparten_correo_no_se_adivina_cual(self):
+        Usuario.objects.create_user('copia', password='OtraClave#2026x', email='OP_ANDES@andes.cl',
+                                    rol=Usuario.ROL_OPERADOR, corredora=self.andes)
+        self.assertEqual(self.entrar('op_andes@andes.cl').status_code, 200)
+
+    def test_un_usuario_creado_en_gestion_entra_con_su_correo_y_clave_temporal(self):
+        self.client.post(reverse('cuentas:usuario_nuevo'), datos_usuario(corredora=self.andes.pk))
+        r = self.entrar('ana@ejemplo.cl', CLAVE)
+        self.assertEqual(r.status_code, 302)
+
+    def test_la_pantalla_de_login_pide_correo(self):
+        self.client.logout()
+        html = self.client.get(reverse('cuentas:login')).content.decode()
+        self.assertIn('Correo electrónico', html)
+        self.assertNotIn('>Usuario</label>', html)
