@@ -197,3 +197,13 @@ main h1.titulo-login { font-size: 1.75rem !important; margin: 0 0 .35rem; }
   .paso-btn span:last-child { display: none; }
   .pasos-nav li:not(:last-child)::after { margin: 0 .5rem; }
 }
+/* Gestión de usuarios y corredoras */
+.etq-activo { background: #DDF1E6; color: #14573A; }
+.etq-inactivo { background: #E7EBEF; color: #46596A; }
+.etq-bloqueado { background: #F9DEDC; color: #8E1D17; }
+.etq-rol-admin { background: #F6EBD3; color: #6B4E12; }
+.formulario-angosto { max-width: 640px; }
+.formulario-gestion .form-text { color: var(--nuam-texto-suave); }
+.migas a { color: inherit; }
+.form-check-input:checked { background-color: var(--nuam-primario); border-color: var(--nuam-primario); }
+.form-check-input:focus { border-color: var(--nuam-primario); box-shadow: 0 0 0 .25rem rgba(27, 73, 101, .25); }

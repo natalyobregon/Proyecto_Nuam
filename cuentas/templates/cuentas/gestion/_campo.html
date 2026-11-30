@@ -1,0 +1,12 @@
+{# Un campo de formulario con el estilo de Nuam: etiqueta, control, ayuda y errores. #}
+{% if campo.field.widget.input_type == 'checkbox' %}
+  <div class="form-check">
+    {{ campo }}
+    <label for="{{ campo.id_for_label }}" class="form-check-label fw-semibold">{{ campo.label }}</label>
+  </div>
+{% else %}
+  <label for="{{ campo.id_for_label }}" class="form-label fw-semibold">{{ campo.label }}{% if campo.field.required %} *{% endif %}</label>
+  {{ campo }}
+{% endif %}
+{% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
+{% for err in campo.errors %}<div class="invalid-feedback d-block">{{ err }}</div>{% endfor %}

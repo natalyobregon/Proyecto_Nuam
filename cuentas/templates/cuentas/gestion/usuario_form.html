@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block titulo %}{% if modo == 'nuevo' %}Nuevo usuario{% else %}Editar usuario{% endif %}{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div>
+    <p class="migas">Inicio / Administración / <a href="{% url 'cuentas:usuario_lista' %}">Usuarios</a> / {% if modo == 'nuevo' %}Nuevo{% else %}{{ objetivo.username }}{% endif %}</p>
+    <h1 class="mb-0">{% if modo == 'nuevo' %}Nuevo usuario{% else %}Editar usuario{% endif %}</h1>
+  </div>
+  <a href="{% url 'cuentas:usuario_lista' %}" class="btn btn-outline-secondary">Volver a usuarios</a>
+</div>
+
+{% include 'cuentas/gestion/_mensajes.html' %}
+{% if modo == 'editar' and bloqueado %}
+  <div class="alert alert-warning" role="alert">Esta cuenta está bloqueada por intentos fallidos de inicio de sesión. Puede desbloquearla desde la lista de usuarios.</div>
+{% endif %}
+{% if form.non_field_errors %}
+  <div class="alert alert-danger" role="alert">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>
+{% endif %}
+
+<form method="post" novalidate class="card card-body shadow-sm formulario-gestion">
+  {% csrf_token %}
+  <div class="row g-3">
+    <div class="col-12 col-md-6">{% include 'cuentas/gestion/_campo.html' with campo=form.username %}</div>
+    <div class="col-12 col-md-6">{% include 'cuentas/gestion/_campo.html' with campo=form.email %}</div>
+    <div class="col-12 col-md-6">{% include 'cuentas/gestion/_campo.html' with campo=form.first_name %}</div>
+    <div class="col-12 col-md-6">{% include 'cuentas/gestion/_campo.html' with campo=form.last_name %}</div>
+    <div class="col-12 col-md-6">{% include 'cuentas/gestion/_campo.html' with campo=form.rol %}</div>
+    <div class="col-12 col-md-6">{% include 'cuentas/gestion/_campo.html' with campo=form.corredora %}</div>
+    {% if modo == 'nuevo' %}
+      <div class="col-12 col-md-6">{% include 'cuentas/gestion/_campo.html' with campo=form.password1 %}</div>
+      <div class="col-12 col-md-6">{% include 'cuentas/gestion/_campo.html' with campo=form.password2 %}</div>
+    {% endif %}
+    <div class="col-12">{% include 'cuentas/gestion/_campo.html' with campo=form.is_active %}</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mt-4">
+    <button type="submit" class="btn btn-primary">{% if modo == 'nuevo' %}Crear usuario{% else %}Guardar cambios{% endif %}</button>
+    {% if modo == 'editar' %}<a href="{% url 'cuentas:usuario_clave' objetivo.pk %}" class="btn btn-outline-primary">Restablecer contraseña</a>{% endif %}
+    <a href="{% url 'cuentas:usuario_lista' %}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

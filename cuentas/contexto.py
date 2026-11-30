@@ -6,6 +6,9 @@ SECCIONES = {
     'editar': 'calificaciones', 'eliminar': 'calificaciones',
     'carga_masiva': 'carga', 'carga_plantilla': 'carga', 'carga_detalle': 'carga', 'carga_confirmar': 'carga',
     'bitacora': 'bitacora', 'bitacora_detalle': 'bitacora',
+    'usuario_lista': 'usuarios', 'usuario_nuevo': 'usuarios', 'usuario_editar': 'usuarios',
+    'usuario_clave': 'usuarios', 'usuario_desbloquear': 'usuarios',
+    'corredora_lista': 'corredoras', 'corredora_nueva': 'corredoras', 'corredora_editar': 'corredoras',
 }
 
 

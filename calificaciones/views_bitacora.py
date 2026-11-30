@@ -22,7 +22,12 @@ ETIQUETAS_CAMPOS = {
     'secuencia_evento': 'Secuencia', 'numero_dividendo': 'N.° dividendo', 'dividendo': 'Dividendo',
     'tipo_sociedad': 'Tipo de sociedad', 'isfut': 'ISFUT', 'fecha_pago': 'Fecha de pago',
     'valor_historico': 'Valor histórico', 'descripcion': 'Descripción',
+    # Gestión de usuarios y corredoras
+    'usuario': 'Usuario', 'nombre': 'Nombre', 'apellido': 'Apellido', 'correo': 'Correo', 'rol': 'Rol',
+    'corredora': 'Corredora', 'activo': 'Cuenta activa', 'activa': 'Corredora activa', 'rut': 'RUT',
 }
+EVENTOS_GESTION = {'usuario_clave_restablecida': 'contraseña restablecida',
+                   'usuario_desbloqueado': 'cuenta desbloqueada'}
 CLAVES_GENERALES = ('corredora', 'corredora_id', 'instrumento', 'ejercicio')
 
 
@@ -53,6 +58,16 @@ def etiqueta_campo(clave):
 def resumen(registro):
     """Texto corto para la lista: qué pasó en una línea."""
     d = registro.detalle if isinstance(registro.detalle, dict) else {}
+    if d.get('entidad') in ('usuario', 'corredora'):
+        sujeto = 'Usuario' if d['entidad'] == 'usuario' else 'Corredora'
+        if d.get('evento') in EVENTOS_GESTION:
+            hecho = EVENTOS_GESTION[d['evento']]
+        elif registro.accion == 'crear':
+            hecho = 'creado' if d['entidad'] == 'usuario' else 'creada'
+        else:
+            n = len(d.get('cambios', {}))
+            hecho = f'{n} campo{"s" if n != 1 else ""} modificado{"s" if n != 1 else ""}'
+        return f'{sujeto} {d.get("objetivo", "")}: {hecho}'
     if 'cambios' in d:
         n = len(d['cambios'])
         return f'{n} campo{"s" if n != 1 else ""} modificado{"s" if n != 1 else ""}'

@@ -18,7 +18,8 @@
       {% if nav_calificaciones %}<a class="enlace-barra{% if nav_activa == 'calificaciones' %} activo{% endif %}" href="{% url 'grilla' %}"{% if nav_activa == 'calificaciones' %} aria-current="page"{% endif %}>Calificaciones</a>{% endif %}
       {% if nav_carga_masiva %}<a class="enlace-barra{% if nav_activa == 'carga' %} activo{% endif %}" href="{% url 'carga_masiva' %}"{% if nav_activa == 'carga' %} aria-current="page"{% endif %}>Carga masiva</a>{% endif %}
       {% if nav_bitacora %}<a class="enlace-barra{% if nav_activa == 'bitacora' %} activo{% endif %}" href="{% url 'bitacora' %}"{% if nav_activa == 'bitacora' %} aria-current="page"{% endif %}>Bitácora</a>{% endif %}
-      {% if nav_admin %}<a class="enlace-barra" href="/admin/">Administración</a>{% endif %}
+      {% if nav_admin %}<a class="enlace-barra{% if nav_activa == 'usuarios' %} activo{% endif %}" href="{% url 'cuentas:usuario_lista' %}"{% if nav_activa == 'usuarios' %} aria-current="page"{% endif %}>Usuarios</a>{% endif %}
+      {% if nav_admin %}<a class="enlace-barra{% if nav_activa == 'corredoras' %} activo{% endif %}" href="{% url 'cuentas:corredora_lista' %}"{% if nav_activa == 'corredoras' %} aria-current="page"{% endif %}>Corredoras</a>{% endif %}
     </div>
     <div class="barra-usuario">
       <span class="usuario-info text-end">

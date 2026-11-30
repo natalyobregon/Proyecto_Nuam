@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block titulo %}Restablecer contraseña{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div>
+    <p class="migas">Inicio / Administración / <a href="{% url 'cuentas:usuario_lista' %}">Usuarios</a> / {{ objetivo.username }}</p>
+    <h1 class="mb-0">Restablecer contraseña</h1>
+  </div>
+  <a href="{% url 'cuentas:usuario_lista' %}" class="btn btn-outline-secondary">Volver a usuarios</a>
+</div>
+
+<form method="post" novalidate class="card card-body shadow-sm formulario-gestion formulario-angosto">
+  {% csrf_token %}
+  <p class="mb-3">Se asignará una contraseña temporal a <strong>{{ objetivo.username }}</strong>. Sus sesiones abiertas se cerrarán y, si estaba bloqueada, la cuenta se desbloquea.</p>
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>
+  {% endif %}
+  <div class="row g-3">
+    <div class="col-12">{% include 'cuentas/gestion/_campo.html' with campo=form.password1 %}</div>
+    <div class="col-12">{% include 'cuentas/gestion/_campo.html' with campo=form.password2 %}</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mt-4">
+    <button type="submit" class="btn btn-primary">Restablecer contraseña</button>
+    <a href="{% url 'cuentas:usuario_lista' %}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

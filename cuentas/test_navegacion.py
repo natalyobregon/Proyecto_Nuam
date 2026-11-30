@@ -27,12 +27,15 @@ class NavegacionTests(TestCase):
         self.assertIn('>Calificaciones</a>', barra)
         self.assertIn('>Carga masiva</a>', barra)
         self.assertNotIn('Bitácora', barra)
-        self.assertNotIn('Administración', barra)
+        self.assertNotIn('Usuarios', barra)
+        self.assertNotIn('Corredoras', barra)
 
-    def test_el_administrador_ve_bitacora_y_administracion_pero_no_carga_masiva(self):
+    def test_el_administrador_ve_bitacora_usuarios_y_corredoras_pero_no_carga_masiva(self):
         barra, _ = self.barra(self.admin)
         self.assertIn('>Bitácora</a>', barra)
-        self.assertIn('>Administración</a>', barra)
+        self.assertIn('>Usuarios</a>', barra)
+        self.assertIn('>Corredoras</a>', barra)
+        self.assertNotIn('/admin/', barra)          # el panel técnico de Django no se enlaza
         self.assertNotIn('Carga masiva', barra)
 
     def test_la_seccion_activa_se_marca_con_aria_current(self):
@@ -43,6 +46,10 @@ class NavegacionTests(TestCase):
         self.assertEqual(barra.count('aria-current="page"'), 1)
         barra, _ = self.barra(self.admin, 'bitacora')
         self.assertRegex(barra, r'class="enlace-barra activo"[^>]*aria-current="page">Bitácora<')
+        barra, _ = self.barra(self.admin, 'cuentas:usuario_lista')
+        self.assertRegex(barra, r'class="enlace-barra activo"[^>]*aria-current="page">Usuarios<')
+        barra, _ = self.barra(self.admin, 'cuentas:corredora_lista')
+        self.assertRegex(barra, r'class="enlace-barra activo"[^>]*aria-current="page">Corredoras<')
 
     def test_ingresar_pertenece_a_la_seccion_calificaciones(self):
         barra, _ = self.barra(self.operador, 'ingresar')
