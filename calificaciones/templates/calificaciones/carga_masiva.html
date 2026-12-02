@@ -42,8 +42,8 @@
         <li><strong>tipo_carga:</strong> MONTOS (el sistema calcula los factores) o FACTORES (se usan tal cual). Un mismo archivo puede mezclar ambos.</li>
         <li>Mercado: ACN, CFI o FM. Secuencia mayor a 10.000.</li>
         <li>Sin celdas vacías en c8 a c37: si no aplica, escriba 0. Sin separador de miles.</li>
-        <li>Si existe una calificación con la misma llave (mercado, instrumento, ejercicio y secuencia) se actualiza.</li>
-        <li>Si una fila tiene errores no se carga ninguna: se informa fila y columna.</li>
+        <li>Si existe una calificación con la misma llave (mercado, instrumento, ejercicio, secuencia y número de dividendo) se actualiza.</li>
+        <li><strong>Todo o nada:</strong> si el archivo tiene algún error no se carga nada y se informa fila y columna. Como alternativa, desde la vista previa puede cargar solo las filas válidas.</li>
       </ul>
       <a href="{% url 'carga_plantilla' %}" class="btn btn-sm btn-outline-secondary align-self-start">Descargar plantilla</a>
     </div>

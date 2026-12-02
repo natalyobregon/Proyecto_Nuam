@@ -737,7 +737,7 @@ class Paso5CargaMasivaTests(TestCase):
     # ---- upsert
     def test_cargar_de_nuevo_actualiza_sin_duplicar(self):
         self.cargar_y_confirmar(fila_csv())
-        carga2 = self.cargar_y_confirmar(fila_csv('FACTORES', instrumento='EMPRESA-HDU', secuencia=10001,
+        carga2 = self.cargar_y_confirmar(fila_csv('FACTORES', instrumento='EMPRESA-HDU', secuencia=10001, ndiv=290,
                                                   c8='0,4', c9='0,3', c11='0,3', c25=0, c30=0, historico='500',
                                                   descripcion='Corregida'))
         self.assertEqual(Calificacion.objects.count(), 1)

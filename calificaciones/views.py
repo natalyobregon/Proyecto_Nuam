@@ -106,7 +106,7 @@ def grilla_calificaciones(request):
 
 COLUMNAS = list(range(8, 38))
 MSG_LLAVE_DUPLICADA = ('Ya existe una calificación con esa combinación de corredora, mercado, '
-                       'instrumento, año, secuencia y origen.')
+                       'instrumento, año, secuencia, número de dividendo y origen.')
 
 
 def _marcar_invalidos(form):
@@ -229,7 +229,8 @@ def _guardar_nueva(request, form, montos, factores):
     previa = Calificacion.objects.filter(
         corredora=request.user.corredora, origen='local_corredora', eliminado=True,
         mercado=datos['mercado'], instrumento=datos['instrumento'],
-        ejercicio=datos['ejercicio'], secuencia_evento=datos['secuencia_evento']).first()
+        ejercicio=datos['ejercicio'], secuencia_evento=datos['secuencia_evento'],
+        numero_dividendo=datos.get('numero_dividendo') or 0).first()
     reactivada = previa is not None
     if reactivada:
         calificacion = previa

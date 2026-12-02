@@ -28,7 +28,8 @@ def calificaciones_visibles(usuario):
     propias = base.filter(corredora_id=usuario.corredora_id)
     pisadas = propias.filter(
         mercado=OuterRef('mercado'), instrumento=OuterRef('instrumento'),
-        ejercicio=OuterRef('ejercicio'), secuencia_evento=OuterRef('secuencia_evento'))
+        ejercicio=OuterRef('ejercicio'), secuencia_evento=OuterRef('secuencia_evento'),
+        numero_dividendo=OuterRef('numero_dividendo'))
     bolsa = base.filter(corredora__es_bolsa=True).exclude(Exists(pisadas))
     return base.filter(Q(corredora_id=usuario.corredora_id) | Q(pk__in=bolsa.values('pk')))
 

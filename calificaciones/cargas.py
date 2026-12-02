@@ -10,7 +10,7 @@ Cada fila trae su propio tipo: en las MONTOS el sistema calcula los factores con
 del ingreso manual (calculos.py); en las FACTORES se usan tal cual. Un archivo puede mezclar ambos.
 
 Reglas: todo o nada (si una fila falla no se carga ninguna), errores por fila y columna,
-llave única (corredora, mercado, instrumento, ejercicio, secuencia) con upsert, sin celdas vacías
+llave única (corredora, mercado, instrumento, ejercicio, secuencia, número de dividendo) con upsert, sin celdas vacías
 en los 30 valores (se informa 0 si no aplica), sin separador de miles.
 """
 import csv
@@ -196,7 +196,7 @@ def _validar_fila(nro, celdas):
     else:
         secuencia = int(celdas[5])
 
-    n_div = None
+    n_div = 0                      # vacío = 0 (sin número de dividendo)
     if celdas[6] != '':
         if not celdas[6].isdigit():
             error('numero_dividendo', 'Debe ser un entero mayor o igual a 0.')
@@ -255,7 +255,7 @@ def _validar_fila(nro, celdas):
 
 
 def _llave(d):
-    return (d['mercado'], d['instrumento'], d['ejercicio'], d['secuencia_evento'])
+    return (d['mercado'], d['instrumento'], d['ejercicio'], d['secuencia_evento'], d['numero_dividendo'])
 
 
 def tipo_de_carga(filas):
@@ -282,7 +282,7 @@ def validar_archivo(contenido):
             if llave in vistas:
                 errs = [{'fila': nro, 'columna': '(llave)',
                          'error': f'Repite la calificación de la fila {vistas[llave]} '
-                                  '(mismo mercado, instrumento, ejercicio y secuencia).'}]
+                                  '(mismo mercado, instrumento, ejercicio, secuencia y número de dividendo).'}]
                 datos = None
             else:
                 vistas[llave] = nro
@@ -299,7 +299,7 @@ def marcar_operaciones(filas, corredora):
     """Agrega a cada fila si se va a 'crear' o 'actualizar' (llave única de la corredora)."""
     existentes = set(Calificacion.objects.filter(
         corredora=corredora, origen='local_corredora').values_list(
-        'mercado', 'instrumento', 'ejercicio', 'secuencia_evento'))
+        'mercado', 'instrumento', 'ejercicio', 'secuencia_evento', 'numero_dividendo'))
     for d in filas:
         d['operacion'] = 'actualizar' if _llave(d) in existentes else 'crear'
     return filas
@@ -317,7 +317,7 @@ def aplicar_carga(request, carga, filas, errores=None, filas_con_error=0):
         existente = Calificacion.objects.filter(
             corredora=corredora, origen='local_corredora', mercado=d['mercado'],
             instrumento=d['instrumento'], ejercicio=d['ejercicio'],
-            secuencia_evento=d['secuencia_evento']).first()
+            secuencia_evento=d['secuencia_evento'], numero_dividendo=d['numero_dividendo']).first()
         campos = {'fecha_pago': d['fecha_pago'], 'numero_dividendo': d['numero_dividendo'],
                   'valor_historico': d['valor_historico'], 'descripcion': d['descripcion']}
         if existente:

@@ -89,7 +89,8 @@ class Calificacion(models.Model):
     instrumento = models.CharField(max_length=30)
     secuencia_evento = models.PositiveIntegerField()
     dividendo = models.DecimalField(max_digits=18, decimal_places=2, default=0)
-    numero_dividendo = models.PositiveIntegerField(null=True, blank=True)
+    # 0 = sin número de dividendo (evento único). Forma parte de la llave única: cada dividendo es una calificación.
+    numero_dividendo = models.PositiveIntegerField(default=0, blank=True)
     tipo_sociedad = models.CharField(max_length=1, choices=TIPOS_SOCIEDAD, default='A')
     isfut = models.BooleanField(default=False)
     fecha_pago = models.DateField(null=True, blank=True)
@@ -107,7 +108,7 @@ class Calificacion(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=['corredora', 'mercado', 'instrumento', 'ejercicio',
-                        'secuencia_evento', 'origen'],
+                        'secuencia_evento', 'numero_dividendo', 'origen'],
                 name='uq_calificacion_llave'),
         ]
         indexes = [models.Index(fields=['corredora', 'ejercicio'], name='ix_calif_corr_ejer')]

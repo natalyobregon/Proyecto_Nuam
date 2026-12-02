@@ -74,6 +74,10 @@ class CalificacionBasicaForm(forms.ModelForm):
         self.fields['numero_dividendo'].required = False
         self.fields['mercado'].choices = [('', 'Seleccione…')] + list(Calificacion.MERCADOS)
 
+    def clean_numero_dividendo(self):
+        # Vacío = 0 (sin número de dividendo). Así la llave única nunca tiene valores nulos.
+        return self.cleaned_data.get('numero_dividendo') or 0
+
     def clean_secuencia_evento(self):
         secuencia = self.cleaned_data['secuencia_evento']
         if secuencia <= 10000:

@@ -36,8 +36,8 @@
     </div>
   {% else %}
     <div class="alert alert-danger" role="alert">
-      El archivo tiene errores. <strong>No se cargó ningún registro</strong>: corrija el archivo y vuelva a subirlo,
-      o cargue solo las filas válidas.
+      El archivo tiene errores. <strong>No se cargó ningún registro</strong> (regla «todo o nada»).
+      Corrija el archivo y vuelva a subirlo. Si lo prefiere, abajo tiene la opción alternativa de cargar solo las filas válidas.
     </div>
   {% endif %}
   <div class="table-responsive shadow-sm mb-3">
@@ -62,7 +62,7 @@
         <tr>
           <th scope="col">Fila</th><th scope="col">Tipo</th><th scope="col">Operación</th><th scope="col">Ejercicio</th>
           <th scope="col">Mercado</th><th scope="col">Instrumento</th><th scope="col">Fecha pago</th>
-          <th scope="col">Secuencia</th><th scope="col">Descripción</th>
+          <th scope="col">Secuencia</th><th scope="col">N.° dividendo</th><th scope="col">Descripción</th>
           <th scope="col" class="text-end">F8</th><th scope="col" class="text-end">F9</th><th scope="col" class="text-end">F10</th>
         </tr>
       </thead>
@@ -73,7 +73,7 @@
             <td>{{ f.tipo_carga }}</td>
             <td>{{ f.operacion }}</td>
             <td>{{ f.ejercicio }}</td><td>{{ f.mercado }}</td><td class="fw-semibold">{{ f.instrumento }}</td>
-            <td>{{ f.fecha_pago|date:"d/m/Y" }}</td><td>{{ f.secuencia_evento }}</td><td>{{ f.descripcion|default:"—" }}</td>
+            <td>{{ f.fecha_pago|date:"d/m/Y" }}</td><td>{{ f.secuencia_evento }}</td><td>{{ f.numero_dividendo }}</td><td>{{ f.descripcion|default:"—" }}</td>
             <td class="text-end font-monospace">{{ f.factores.8|stringformat:"s" }}</td>
             <td class="text-end font-monospace">{{ f.factores.9|stringformat:"s" }}</td>
             <td class="text-end font-monospace">{{ f.factores.10|stringformat:"s" }}</td>
@@ -86,10 +86,11 @@
 {% endif %}
 
 {% if puede_cargar_validas %}
-  <form method="post" action="{% url 'carga_confirmar' carga.pk %}" class="d-flex gap-2 mb-3">
+  <h2 class="h6 fw-bold mb-2">Opción alternativa</h2>
+  <form method="post" action="{% url 'carga_confirmar' carga.pk %}" class="d-flex flex-wrap gap-2 mb-3">
     {% csrf_token %}
     <input type="hidden" name="modo" value="validas">
-    <button type="submit" class="btn btn-warning">Cargar solo las {{ total_previa }} filas válidas (se omiten {{ carga.registros_error }} con error)</button>
+    <button type="submit" class="btn btn-outline-secondary">Cargar solo las {{ total_previa }} filas válidas (se omiten {{ carga.registros_error }} con error)</button>
     <a href="{% url 'carga_masiva' %}" class="btn btn-outline-secondary">Cancelar</a>
   </form>
 {% endif %}
