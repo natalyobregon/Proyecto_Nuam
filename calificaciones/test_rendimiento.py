@@ -4,9 +4,11 @@ CÓMO CORRERLA (usa una base de pruebas temporal «test_...»: NO toca tus datos
     python manage.py test calificaciones.test_rendimiento
 (con la base MySQL del proyecto, sin --settings=nuam.settings_test). Imprime una tabla con los tiempos.
 
-SUPUESTOS (no hay un enunciado numérico de R01 a mano; ajustar si el informe pide otro umbral):
-    - Carga masiva de 2.000 filas (subir + confirmar) en menos de LIMITE_CARGA_S segundos.
-    - Cada pantalla (grilla, bitácora) responde en menos de LIMITE_PANTALLA_S segundos (mediana de 5 medidas).
+CRITERIOS:
+    - R01 (plan de pruebas EV2, RNF05): cargar un CSV y medir el tiempo hasta mostrar la previsualización;
+      resultado esperado: menos de 10 s para 1.000 filas. Aquí se mide con 2.000 filas (el doble).
+    - Carga completa (con grabado) y recarga: sin umbral en el plan; límite de referencia = 60 s (tiempo máximo de gunicorn).
+    - Pantallas (grilla, bitácora): criterio propio del equipo, menos de 2 s (mediana de 5 medidas).
 """
 import shutil
 import statistics
@@ -23,8 +25,9 @@ from calificaciones.models import Calificacion, CargaMasiva, Corredora, Registro
 from calificaciones.tests import MONTOS_HDU, csv_bytes, fila_csv
 
 N_FILAS = cargas.MAX_FILAS            # 2.000: el máximo que admite el sistema
-LIMITE_CARGA_S = 60                   # SUPUESTO (coincide con el tiempo máximo de gunicorn)
-LIMITE_PANTALLA_S = 2                 # SUPUESTO
+LIMITE_R01_S = 10                     # Plan de pruebas EV2: previsualización en menos de 10 s
+LIMITE_CARGA_S = 60                   # referencia (coincide con el tiempo máximo de gunicorn)
+LIMITE_PANTALLA_S = 2                 # criterio propio del equipo
 REPETICIONES = 5
 
 _TMP = tempfile.mkdtemp(prefix='cargas_rend_')
@@ -94,9 +97,9 @@ class RendimientoR01Tests(TestCase):
         t_subir, t_confirmar, carga = self.subir_y_confirmar(cliente, contenido)
         self.assertEqual(carga.estado, 'completada')
         self.assertEqual(Calificacion.objects.count(), N_FILAS)
-        anotar(f'Carga masiva de {N_FILAS} filas: subir y validar', t_subir)
+        anotar(f'R01 - Previsualización de {N_FILAS} filas (subir y validar)', t_subir, LIMITE_R01_S)
         anotar(f'Carga masiva de {N_FILAS} filas: confirmar y grabar', t_confirmar)
-        anotar(f'Carga masiva de {N_FILAS} filas: TOTAL (R01)', t_subir + t_confirmar, LIMITE_CARGA_S)
+        anotar(f'Carga masiva de {N_FILAS} filas: total con grabado', t_subir + t_confirmar, LIMITE_CARGA_S)
 
         # 4) Volver a cargar el mismo archivo (2.000 actualizaciones)
         t_subir, t_confirmar, carga = self.subir_y_confirmar(cliente, self.archivo(historico='200'))
