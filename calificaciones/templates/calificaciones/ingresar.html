@@ -159,6 +159,10 @@
         </div>
       {% endfor %}
     </div>
+    <p class="mt-3 mb-0 fw-semibold {% if suma_ok %}text-success{% else %}text-danger{% endif %}" id="suma-factores">
+      Suma de los factores 8 a 19: {{ suma_factores }}
+      {% if suma_ok %}(no supera 1){% else %}(supera 1: no se puede guardar){% endif %}
+    </p>
   {% else %}
     <p class="small text-muted mb-0">
       Presione «Calcular factores» para ver los factores calculados con 8 decimales y ajustarlos a mano si lo necesita.
