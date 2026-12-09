@@ -1,18 +1,112 @@
+<p align="center">
+  <img src="docs/img/portada_login.png" alt="Pantalla de inicio de sesión de Nuam" width="900">
+</p>
+
 # Nuam – Sistema de Calificaciones Tributarias
 
 Aplicación web en Django para ingresar, consultar, modificar y eliminar (lógicamente) calificaciones
 tributarias de instrumentos, con cálculo de factores, carga masiva por CSV y bitácora de auditoría.
 Proyecto Integrado TIHV43, Unidad 3.
 
-## Requisitos
+> **De montos a factores:** el operador de una corredora ingresa los 30 montos (columnas 8 a 37 del
+> certificado SII N.º 70) y el sistema calcula los 30 factores con 8 decimales exactos.
+> `factor = monto de la columna ÷ suma de los montos de las columnas 8 a 19`
+
+## 🌐 Aplicación en línea
+
+| | |
+|---|---|
+| **Instancia** | 👉 **[https://PEGAR-AQUI-EL-LINK-DE-LA-INSTANCIA](https://PEGAR-AQUI-EL-LINK-DE-LA-INSTANCIA)** |
+| **Repositorio** | https://github.com/natalyobregon/Proyecto_Nuam |
+
+Usuarios de prueba (solo para demostración; ver la sección [Usuarios de prueba](#usuarios-de-prueba)).
+
+## Qué puede hacer
+
+- **Inicio de sesión por rol** (operador y administrador), con bloqueo tras 5 intentos fallidos y sesión de 30 minutos.
+- **Mantenedor** con filtros (instrumento, mercado, origen, período), factores 8 a 37 y mensaje «sin registros».
+- **Ingreso en 3 pasos:** datos básicos, montos y factores. El cálculo es automático y se valida que la suma de los factores 8 a 19 no supere 1.
+- **Modificar y eliminar** (eliminación lógica, con confirmación) solo sobre lo propio; lo oficial de la Bolsa es de solo lectura.
+- **Carga masiva por CSV** con vista previa, errores por fila y columna, y actualización por llave única.
+- **Bitácora de auditoría** inalterable, que el administrador puede consultar (usuario, fecha y hora, acción, IP, valor anterior y nuevo).
+- **Aislamiento por corredora:** cada una ve solo sus calificaciones y, en solo lectura, las oficiales de la Bolsa.
+
+## Capturas
+
+<p align="center">
+  <img src="docs/img/grilla.png" alt="Mantenedor de calificaciones del operador" width="800"><br>
+  <em>Mantenedor del operador: filtros, grilla con origen y fuente, y acciones por fila.</em>
+</p>
+
+<p align="center">
+  <img src="docs/img/bitacora.png" alt="Bitácora de auditoría del administrador" width="800"><br>
+  <em>Bitácora de auditoría (vista del administrador).</em>
+</p>
+
+## Tecnologías
+
+| Capa | Tecnología |
+|---|---|
+| Lenguaje y framework | Python 3.12+ y Django (arquitectura monolítica modular, patrón MVT) |
+| Base de datos | MySQL 8 (decimales exactos con `DECIMAL`) |
+| Servidor (producción) | Nginx + Gunicorn + systemd, con HTTPS |
+| Interfaz | Plantillas de Django, CSS y JavaScript propios, Bootstrap local (sin CDN) |
+
+## Descargar y usar el proyecto (resumen rápido)
+
+Necesitas **Python 3.12+**, **Git** y **MySQL 8** (en Windows, con WAMP). El detalle y los problemas frecuentes están más abajo.
+
+```powershell
+# 1. Descargar el código
+git clone https://github.com/natalyobregon/Proyecto_Nuam.git
+cd Proyecto_Nuam
+# git checkout Nataly        # solo si el código aún no está en main
+
+# 2. Entorno virtual y dependencias
+python -m venv .venv
+.venv\Scripts\activate        # en Linux/Mac: source .venv/bin/activate
+pip install -r requirements.txt
+
+# 3. Crear la base (en phpMyAdmin > SQL, o en el cliente de MySQL)
+#    CREATE DATABASE nuam_calificaciones CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+# 4. Configuración: copiar .env.example a .env y completar SECRET_KEY y los datos de la base
+copy .env.example .env       # en Linux/Mac: cp .env.example .env
+
+# 5. Crear las tablas, el usuario de la aplicación y los datos de ejemplo
+python manage.py migrate --database=admin
+python manage.py permisos_db
+python manage.py cargar_datos
+
+# 6. Iniciar el sistema
+python manage.py runserver
+```
+
+Abre **http://127.0.0.1:8000** e ingresa con alguno de los usuarios de prueba.
+
+Para generar una `SECRET_KEY`: `python -c "import secrets; print(secrets.token_urlsafe(50))"`
+
+## Equipo
+
+| Integrante | Rol / aporte |
+|---|---|
+| _Nombre 1_ | _Completar_ |
+| _Nombre 2_ | _Completar_ |
+| _Nombre 3_ | _Completar_ |
+
+---
+
+## Instalación detallada
+
+### Requisitos
 
 - Windows con **WAMP** (MySQL 8.x y phpMyAdmin). Probado con MySQL 8.4.7.
 - **Python 3.12 o superior** (probado con 3.14).
 - Git.
 
-## Instalación en Windows con WAMP
+### Instalación en Windows con WAMP
 
-### 1. Clonar el proyecto
+#### 1. Clonar el proyecto
 
 ```powershell
 git clone https://github.com/natalyobregon/Proyecto_Nuam.git
@@ -20,7 +114,7 @@ cd Proyecto_Nuam
 git checkout Nataly
 ```
 
-### 2. Entorno virtual y dependencias
+#### 2. Entorno virtual y dependencias
 
 ```powershell
 python -m venv .venv
@@ -31,7 +125,7 @@ pip install -r requirements.txt
 Si PowerShell bloquea la activación, ejecuta una vez:
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
-### 3. Crear la base de datos
+#### 3. Crear la base de datos
 
 Con WAMP en verde, abre phpMyAdmin (`http://localhost/phpmyadmin`), pestaña **SQL**, y ejecuta:
 
@@ -41,7 +135,7 @@ CREATE DATABASE nuam_calificaciones
   COLLATE utf8mb4_unicode_ci;
 ```
 
-### 4. Archivo `.env`
+#### 4. Archivo `.env`
 
 Copia `.env.example` a `.env` y complétalo. El archivo `.env` no se sube a git.
 
@@ -73,7 +167,7 @@ python -c "import secrets; print(secrets.token_urlsafe(50))"
 Variables opcionales: `LOGIN_MAX_INTENTOS` (5), `LOGIN_BLOQUEO_MINUTOS` (15), `SESION_MINUTOS` (30),
 `CONFIAR_X_FORWARDED_FOR` (False).
 
-### 5. Crear las tablas y cargar datos de ejemplo
+#### 5. Crear las tablas y cargar datos de ejemplo
 
 ```powershell
 python manage.py migrate --database=admin
@@ -85,7 +179,7 @@ python manage.py cargar_datos
 - `permisos_db` crea el usuario `nuam_app` con mínimo privilegio (ver "Seguridad de la base de datos").
 - `cargar_datos` crea la Bolsa, dos corredoras y tres usuarios de prueba. Se puede repetir sin duplicar.
 
-### 6. Ejecutar
+#### 6. Ejecutar
 
 ```powershell
 python manage.py runserver
@@ -258,7 +352,7 @@ Menú **Carga masiva**. Ahí se puede descargar una plantilla. Archivos de ejemp
 - Columnas: `tipo_carga;ejercicio;mercado;instrumento;fecha_pago;secuencia;numero_dividendo;valor_historico;descripcion;c8;...;c37`.
 - `tipo_carga` es `MONTOS` (el sistema calcula los factores) o `FACTORES` (se usan tal cual). Un archivo puede mezclar ambos.
 - `c8` a `c37` son los 30 valores y no pueden ir vacíos: se informa `0` si no aplica.
-- La llave única es (corredora, mercado, instrumento, ejercicio, secuencia): si ya existe, se actualiza.
+- La llave única es (corredora, mercado, instrumento, ejercicio, secuencia de evento y origen): si ya existe, se actualiza en vez de duplicarse.
 
 **Flujo**
 
@@ -271,6 +365,8 @@ No edites los CSV con Excel: puede cambiar el separador o los decimales y la car
 Usa el Bloc de notas o VS Code.
 
 ## Pruebas
+
+El proyecto incluye 178 pruebas automáticas.
 
 ```powershell
 python manage.py test
