@@ -60,7 +60,7 @@ Necesitas **Python 3.12+**, **Git** y **MySQL 8** (en Windows, con WAMP). El det
 # 1. Descargar el código
 git clone https://github.com/natalyobregon/Proyecto_Nuam.git
 cd Proyecto_Nuam
-# git checkout Nataly        # solo si el código aún no está en main
+# git checkout main        
 
 # 2. Entorno virtual y dependencias
 python -m venv .venv
@@ -295,7 +295,7 @@ sudo chown -R nuam:www-data /var/log/nuam archivos_cargas
 sudo -u nuam .venv/bin/python manage.py migrate --database=admin
 sudo -u nuam .venv/bin/python manage.py permisos_db
 sudo -u nuam .venv/bin/python manage.py collectstatic --noinput
-sudo -u nuam .venv/bin/python manage.py cargar_datos      # solo la primera vez, datos de ejemplo
+sudo -u nuam .venv/bin/python manage.py cargar_datos      
 sudo chmod -R o+rX /srv/nuam/staticfiles
 
 # 5. Certificado. Con dominio real: sudo certbot certonly --nginx -d nuam.ejemplo.cl
