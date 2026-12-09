@@ -8,6 +8,7 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.shortcuts import get_object_or_404 #ESTO ES PARA ELIMINAR UNA CALIFICACION
+from decimal import Decimal
 
 from cuentas.alcance import calificaciones_visibles, es_editable_por, obtener_calificacion
 from cuentas.permisos import (
@@ -27,6 +28,7 @@ from .calculos import (
     parsear_decimal,
     redondear_8_decimales,
     resolver_factores_editables,
+    suma_distribucion,
     validar_suma_factores_8_a_19,
 )
 from . import cargas
@@ -212,8 +214,15 @@ def _gestionar_formulario(request, calificacion=None):
     campos_factores = [{'col': col, 'valor': valores_factores[col]} for col in COLUMNAS]
     mostrar_factores = editando or factores_calculados is not None or any(
         str(valores_factores[col]).strip() != '' for col in COLUMNAS)
+    suma_factores, suma_ok = None, True
+    if mostrar_factores:
+        suma_dec = suma_distribucion({c: parsear_decimal(valores_factores[c], CERO) or CERO for c in COLUMNAS})
+        suma_factores = format(redondear_8_decimales(suma_dec), 'f')
+        suma_ok = suma_dec <= Decimal('1')
     return render(request, 'calificaciones/ingresar.html', {
         'form': form,
+        'suma_factores': suma_factores,
+        'suma_ok': suma_ok,
         'modo': 'editar' if editando else 'ingresar',
         'calificacion': calificacion,
         'campos_montos': campos_montos,

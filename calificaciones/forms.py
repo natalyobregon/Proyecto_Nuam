@@ -30,6 +30,7 @@ class CalificacionBasicaForm(forms.ModelForm):
             'secuencia_evento': forms.NumberInput(attrs={
                 'class': 'form-control',
                 'min': 10001,
+                'placeholder': 'Mayor a 10.000 (ej: 10001)',
             }),
             'dividendo': forms.NumberInput(attrs={
                 'class': 'form-control',
