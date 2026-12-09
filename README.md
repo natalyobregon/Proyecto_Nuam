@@ -90,9 +90,9 @@ Para generar una `SECRET_KEY`: `python -c "import secrets; print(secrets.token_u
 
 | Integrante | Rol / aporte |
 |---|---|
-| _Nombre 1_ | _Completar_ |
-| _Nombre 2_ | _Completar_ |
-| _Nombre 3_ | _Completar_ |
+| _Benjamín Tabailo_ | _Product Owner_ |
+| _Nataly Obregón_ | _Scrum Master _ |
+| _Visnupriya Amstein_ | _Equipo de desarrollo_ |
 
 ---
 
