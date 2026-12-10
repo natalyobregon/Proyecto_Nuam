@@ -349,7 +349,7 @@ class Paso4ModificarEliminarTests(TestCase):
         self.assertEqual(Calificacion.objects.filter(pk=cal.pk).count(), 1)
         r = self.client.get(reverse('grilla'))
         self.assertNotIn(cal.pk, [f['obj'].pk for f in r.context['filas']])
-        self.assertEqual(self.client.get(reverse('detalle', args=[cal.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('detalle', args=[cal.pk])).status_code, 403)
         log = RegistroAuditoria.objects.get(accion='eliminar')
         self.assertEqual(log.detalle['antes']['instrumento'], 'COPEC')
         self.assertEqual(log.detalle['corredora_id'], self.corr_a.pk)

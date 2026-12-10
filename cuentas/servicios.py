@@ -35,7 +35,14 @@ def auditar(request, accion, usuario=None, **detalle):
     # Copia tecnica en seguridad.log. Nunca se escribe el usuario tecleado (puede traer una clave por error).
     nivel = logging.WARNING if accion == 'login_fallido' else logging.INFO
     log_seguridad.log(nivel, 'evento=%s usuario_id=%s ip=%s motivo=%s', accion,
-                      usuario.pk if usuario else None, ip, detalle.get('motivo', '-'))
+                       usuario.pk if usuario else None, ip, detalle.get('motivo', '-'))
+
+
+def auditar_acceso_denegado(request, recurso, pk):
+    """Deja en la bitácora el intento de abrir un registro ajeno (o inexistente) por URL."""
+    usuario = request.user if request.user.is_authenticated else None
+    auditar(request, 'otro', usuario, evento='acceso_denegado', motivo='registro_ajeno_o_inexistente',
+            recurso=recurso, id_solicitado=pk, ruta=request.path[:200])
 
 
 CAMPOS_AUDITADOS = ['mercado', 'instrumento', 'ejercicio', 'secuencia_evento', 'numero_dividendo',
