@@ -7,7 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Exists, OuterRef, Q
 
 from calificaciones.models import Calificacion, Usuario
-
+from cuentas.servicios import auditar_acceso_denegado
 
 def calificaciones_visibles(usuario):
     """Calificaciones (no eliminadas) que este usuario puede ver.
@@ -41,13 +41,16 @@ def es_editable_por(usuario, calificacion):
             and not calificacion.corredora.es_bolsa)
 
 
-def obtener_calificacion(usuario, pk):
+def obtener_calificacion(usuario, pk, request=None):
     """Devuelve la calificacion o lanza PermissionDenied («Acceso denegado»).
 
     Se responde igual si el ID no existe o es de otra corredora, para no revelar
-    que registros existen en otras corredoras (S01).
+    que registros existen en otras corredoras (S01). Si llega `request`, el intento
+    queda en la bitácora.
     """
     try:
         return calificaciones_visibles(usuario).get(pk=pk)
     except Calificacion.DoesNotExist:
+        if request is not None:
+            auditar_acceso_denegado(request, 'calificacion', pk)
         raise PermissionDenied

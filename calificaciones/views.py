@@ -21,7 +21,7 @@ from cuentas.permisos import (
     permiso_requerido,
     tiene_permiso,
 )
-from cuentas.servicios import CAMPOS_AUDITADOS, auditar, instantanea, registrar
+from cuentas.servicios import CAMPOS_AUDITADOS, auditar, auditar_acceso_denegado, instantanea, registrar
 from .calculos import (
     CERO,
     calcular_factores_desde_montos,
@@ -299,7 +299,7 @@ def ingresar_calificacion(request):
 
 def _calificacion_editable(request, pk):
     """Visible para el usuario y propia de su corredora; la de la Bolsa es solo lectura."""
-    calificacion = obtener_calificacion(request.user, pk)
+    calificacion = obtener_calificacion(request.user, pk, request)
     if not es_editable_por(request.user, calificacion):
         raise PermissionDenied
     return calificacion
@@ -331,13 +331,7 @@ def eliminar_calificacion(request, pk):
 @never_cache #funcion para mostrar el detalle de una calificacion, con sus montos y factores
 @login_required
 def detalle_calificacion(request, pk):
-    calificacion = get_object_or_404(
-        calificaciones_visibles(request.user)
-        .filter(eliminado=False)
-        .select_related('corredora')
-        .prefetch_related('montos', 'factores'),
-        pk=pk,
-    )
+    calificacion = obtener_calificacion(request.user, pk, request)
     mapa_montos = {m.numero_columna: m.valor for m in calificacion.montos.all()}
     mapa_factores = {f.numero_columna: f.valor for f in calificacion.factores.all()}
 
@@ -366,6 +360,7 @@ def _carga_propia(request, pk):
         return CargaMasiva.objects.select_related('corredora', 'usuario').get(
             pk=pk, corredora_id=request.user.corredora_id)
     except CargaMasiva.DoesNotExist:
+        auditar_acceso_denegado(request, 'carga_masiva', pk)
         raise PermissionDenied
 
 
